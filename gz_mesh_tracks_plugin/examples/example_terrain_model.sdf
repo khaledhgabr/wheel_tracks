@@ -1,0 +1,154 @@
+<?xml version="1.0"?>
+<!--
+  Example Terrain Model SDF with MeshTracksSystem Plugin
+  
+  This model demonstrates how to set up a mesh terrain with the
+  MeshTracksSystem plugin for wheel track visualization.
+  
+  IMPORTANT: This plugin goes INSIDE the terrain model, not at world level.
+  
+  To use this example:
+  1. Replace the mesh URI with your actual terrain mesh file
+  2. Replace the texture URIs with your actual texture files
+  3. Update the wheel link names to match your robot's actual link names
+  4. Update the mesh_bounds to match your terrain's actual world-space extents
+-->
+<sdf version="1.9">
+  <model name="sand_terrain">
+    <static>true</static>
+    
+    <link name="terrain_link">
+      
+      <!--
+        Visual element with PBS material
+        
+        IMPORTANT: The material MUST use <pbr><metal> for the track texture
+        binding to work. The MeshTracksVisual plugin binds the track texture
+        as a PBS detail map.
+      -->
+      <visual name="terrain_visual">
+        <pose>0 0 0 0 0 0</pose>
+        <cast_shadows>0</cast_shadows>
+        <geometry>
+          <mesh>
+            <!-- Replace with your actual terrain mesh file -->
+            <uri>meshes/Untitled.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.76 0.70 0.50 1</ambient>
+          <diffuse>0.76 0.70 0.50 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+          <!--
+            PBS Material (required for track texture binding)
+            
+            The track texture is bound as PBSM_DETAIL0 with multiply blend mode.
+            This means dark areas in the track texture will darken the terrain.
+          -->
+          <pbr>
+            <metal>
+              <!-- Replace with your actual texture files -->
+              <albedo_map>model://sand_terrain/materials/textures/sand_albedo.png</albedo_map>
+              <normal_map>model://sand_terrain/materials/textures/sand_normal.png</normal_map>
+              <roughness_map>model://sand_terrain/materials/textures/sand_roughness.png</roughness_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal>
+          </pbr>
+        </material>
+      </visual>
+
+      <collision name='terrain_collision'>
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <!-- Replace with your actual terrain mesh file -->
+            <uri>meshes/Untitled.dae</uri>
+          </mesh>
+        </geometry>
+      </collision>
+
+    </link>
+
+    <!--
+      MeshTracksSystem Plugin
+      
+      This is a MODEL-LEVEL plugin that tracks wheel positions and publishes
+      UV coordinates to the /gz/mesh_tracks/track_point topic.
+      
+      IMPORTANT: This plugin goes INSIDE the terrain model, not at world level.
+      
+      The MeshTracksVisual plugin (at world level) receives these UV coordinates
+      and draws them to a texture that is bound to the terrain material.
+    -->
+    <plugin filename="libMeshTracksSystem.so"
+            name="gz::sim::systems::MeshTracksSystem">
+      
+      <!--
+        Wheel link names
+        
+        These MUST exactly match your robot's wheel link names.
+        Names are case-sensitive.
+        
+        You can specify up to 16 wheels (link_name_0 through link_name_15).
+        
+        To find your robot's link names:
+        1. Open your robot's SDF/URDF file
+        2. Look for <link name="..."> elements for each wheel
+        3. Use those exact names here
+      -->
+      <link_name_0>wheel_FL_link</link_name_0>
+      <link_name_1>wheel_FR_link</link_name_1>
+      <link_name_2>wheel_RL_link</link_name_2>
+      <link_name_3>wheel_RR_link</link_name_3>
+
+      <!--
+        Minimum distance threshold
+        
+        The wheel must move at least this far (in meters) before a new
+        track point is added. Smaller values = more detailed tracks but
+        more processing. Larger values = less detailed but more efficient.
+        
+        Recommended: 0.03 to 0.05 meters
+      -->
+      <min_dist_thresh>0.03</min_dist_thresh>
+      
+      <!--
+        Mesh bounds
+        
+        These define the world-space bounding box of your terrain.
+        The plugin uses these to convert world positions to UV coordinates:
+        
+          u = (worldX - boundsMinX) / (boundsMaxX - boundsMinX)
+          v = (worldY - boundsMinY) / (boundsMaxY - boundsMinY)
+        
+        IMPORTANT: These bounds should match your terrain's actual extents.
+        If the bounds are too large, the tracks will appear very small.
+        If the bounds are too small, tracks outside the bounds won't appear.
+        
+        To find your terrain's bounds:
+        1. Open your terrain mesh in a 3D editor (Blender, etc.)
+        2. Check the mesh's bounding box dimensions
+        3. Use those values here, accounting for any pose offset
+        
+        Example for a 50m x 50m terrain centered at origin:
+          mesh_bounds_min: -25 -25 0
+          mesh_bounds_max: 25 25 10
+      -->
+      <mesh_bounds_min>-285.8185 -211.268 -46.4326</mesh_bounds_min>
+      <mesh_bounds_max> 285.8185  211.268  46.4326</mesh_bounds_max>
+      
+      <!--
+        Mesh position offset
+        
+        If your terrain is not centered at the origin, specify the offset here.
+        This is subtracted from wheel positions before UV calculation.
+      -->
+      <mesh_position>0 0 0</mesh_position>
+    </plugin>
+    
+  </model>
+</sdf>
+
+
+

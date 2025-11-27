@@ -1,0 +1,134 @@
+<?xml version="1.0" ?>
+<!--
+  Example World SDF for Mesh Tracks Plugin
+  
+  This world demonstrates how to set up wheel track visualization
+  on mesh terrain using the MeshTracksVisual plugin.
+  
+  Usage:
+    gz sim example_world.sdf
+-->
+<sdf version="1.9">
+  <world name="wheel_tracks_world">
+    
+    <!-- Physics settings -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    
+    <!-- Scene settings -->
+    <scene>
+      <ambient>0.4 0.4 0.4</ambient>
+      <background>0.7 0.7 0.7</background>
+      <shadows>true</shadows>
+    </scene>
+    
+    <!-- Sun light -->
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- Include your terrain model -->
+    <!-- Replace with your actual terrain model URI -->
+    <include>
+      <uri>model://sand_terrain</uri>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- Include your robot model -->
+    <!-- Replace with your actual robot model URI -->
+    <include>
+      <uri>model://your_robot</uri>
+      <pose>0 0 1 0 0 0</pose>
+    </include>
+
+    <!--
+      MeshTracksVisual Plugin
+      
+      This is a WORLD-LEVEL system plugin that handles rendering
+      wheel tracks on the terrain. It receives UV coordinates from
+      MeshTracksSystem and draws them to a texture that is bound
+      to the terrain's PBS material.
+      
+      IMPORTANT: This plugin must be at the world level, not inside a model.
+    -->
+    <plugin filename="libMeshTracksVisual.so"
+            name="gz::sim::systems::MeshTracksVisual">
+      
+      <!-- Texture settings -->
+      <texture_size>1024</texture_size>
+      <track_width>8.0</track_width>
+      <track_depth>1.0</track_depth>
+      <track_exponent>2.0</track_exponent>
+      
+      <!--
+        Terrain visual name
+        
+        This should match the name of your terrain's visual element.
+        The plugin searches for visuals whose name contains this string.
+        
+        For a terrain model with:
+          <model name="sand_terrain">
+            <link name="terrain_link">
+              <visual name="terrain_visual">
+        
+        The full visual name will be: sand_terrain::terrain_link::terrain_visual
+        
+        You can use any of these values:
+          - "terrain_visual" (matches the visual name)
+          - "sand_terrain" (matches the model name)
+          - "terrain_link" (matches the link name)
+        
+        Enable debug_mode to see all visual names in the console.
+      -->
+      <terrain_visual_name>terrain_visual</terrain_visual_name>
+      
+      <!-- Update rate for GPU texture uploads (Hz) -->
+      <update_rate_hz>30.0</update_rate_hz>
+      
+      <!-- Detail map weight (how visible the tracks are, 0.1-1.0) -->
+      <detail_map_weight>1.0</detail_map_weight>
+      
+      <!--
+        Debug options
+        
+        Enable these for troubleshooting:
+        - debug_mode: Extensive logging, lists all visuals in scene
+        - save_debug_images: Saves track texture to disk
+        - draw_test_pattern: Draws a test pattern to verify texture binding
+      -->
+      <debug_mode>true</debug_mode>
+      <save_debug_images>true</save_debug_images>
+      <debug_image_path>/tmp</debug_image_path>
+      <debug_image_interval>100</debug_image_interval>
+      
+      <!--
+        Test pattern mode
+        
+        Set to true to draw a test pattern (border, diagonals, circles)
+        to verify that the texture binding is working correctly.
+        
+        If you see the test pattern on the terrain, texture binding works.
+        If you don't see it, there's a problem with PBS material binding.
+        
+        Set to false for normal operation.
+      -->
+      <draw_test_pattern>false</draw_test_pattern>
+    </plugin>
+
+  </world>
+</sdf>
+
+
+
